@@ -7,10 +7,10 @@ var {
     initTestEnv,
     findInCollection,
     ejson,
-} = require('./test-helpers');
+} = require('../test-tools/test-helpers');
 
-var restore = require('./restore-collection');
-var errors = require('./errors');
+var restore = require('../src/restore-collection');
+var errors = require('../src/errors');
 
 
 describe('restore-collection', () => {

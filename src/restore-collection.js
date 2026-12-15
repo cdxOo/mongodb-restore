@@ -1,88 +1,25 @@
 'use strict';
 var fs = require('fs');
-
-var {
-    maybeConnectServer,
-    internalRestoreBuffer,
-    tryCreateCollection
-} = require('./utils');
-
-var restoreBuffer = require('./restore-buffer');
+var { checkOptions } = require('./utils');
+var { doRestoreStream } = require('./restore-core');
 
 module.exports = (options) => {
-    checkOptions(options);
+    checkOptions(options, { required: [ 'database', 'collection' ] });
     return doRestoreCollection(options);
 }
 
 var doRestoreCollection = async (bag) => {
-    var {
-        con,
-        uri,
-        database,
-        collection,
-        from,
+    var { from, ...pass } = bag;
 
-        limit,
-        clean = true,
-        onCollectionExists = 'throw',
-        filterDocuments,
-        transformDocuments,
-    } = bag;
+    // fail before touching the database if the file is missing;
+    // the file itself is streamed, not read into memory
+    fs.accessSync(from, fs.constants.R_OK);
 
-    // FIXME: this will blow up on large collections
-    var buffer = fs.readFileSync(from);
-
-    await restoreBuffer({
-        con,
-        uri,
-        database,
-        collection,
-        from: buffer,
-
-        limit,
-        clean,
-        onCollectionExists,
-
-        filterDocuments,
-        transformDocuments,
-    });
+    await doRestoreStream({ ...pass, from: readFile(from), source: from });
 };
 
-
-var checkOptions = (bag) => {
-    var {
-        con,
-        uri,
-        database,
-        collection,
-        from,
-        onCollectionExists,
-    } = bag;
-
-    if (!con && !uri) {
-        throw new Error('neither "con" nor "uri" option was given');
-    }
-
-    if (con && uri) {
-        throw new Error('you cannot use both "uri" and "con" option');
-    }
-
-    if (!database) {
-        throw new Error('missing "database" option');
-    }
-
-    if (!collection) {
-        throw new Error('missing "collection" option');
-    }
-
-    if (!from) {
-        throw new Error('missing "from" option');
-    }
-
-    if (
-        onCollectionExists
-        && !['throw', 'overwrite'].includes(onCollectionExists)
-    ) {
-        throw new Error('when set "onCollectionExists" should be either "throw" or "overwrite"');
-    }
+// the file is only opened once iteration starts, so nothing is opened
+// when the restore fails before reading (e.g. collection exists)
+async function * readFile (path) {
+    yield* fs.createReadStream(path);
 }

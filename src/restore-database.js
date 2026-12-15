@@ -4,29 +4,28 @@ var fspath = require('path');
 var restoreCollection = require('./restore-collection');
 
 var {
+    checkOptions,
     maybeConnectServer,
     verifyCollectionsDontExist,
 } = require('./utils');
 
 module.exports = (options) => {
-    checkOptions(options);
+    checkOptions(options, { required: [ 'database' ] });
     return doRestoreDatabase(options);
 }
 
 var doRestoreDatabase = async (bag) => {
     var {
-        con,
-        uri,
-        database,
-        from,
-
+        con, uri, database, from,
         clean = true,
         onCollectionExists = 'throw',
+        filterDocuments,
         transformDocuments,
     } = bag;
     
     var bsonRX = /\.bson$/;
 
+    var isInternalConnection = !con;
     var serverConnection = await maybeConnectServer({ con, uri });
     var dbHandle = serverConnection.db(database);
 
@@ -65,47 +64,15 @@ var doRestoreDatabase = async (bag) => {
 
                     clean,
                     onCollectionExists,
+                    filterDocuments,
                     transformDocuments: wrappedTransform
                 })
             })
         );
     }
     finally {
-        if (!con) {
+        if (isInternalConnection) {
             serverConnection.close()
         }
-    }
-}
-
-var checkOptions = (bag) => {
-    var {
-        con,
-        uri,
-        database,
-        from,
-        onCollectionExists,
-    } = bag;
-
-    if (!con && !uri) {
-        throw new Error('neither "con" nor "uri" option was given');
-    }
-
-    if (con && uri) {
-        throw new Error('you cannot use both "uri" and "con" option');
-    }
-
-    if (!database) {
-        throw new Error('missing "database" option');
-    }
-
-    if (!from) {
-        throw new Error('missing "from" option');
-    }
-    
-    if (
-        onCollectionExists
-        && !['throw', 'overwrite'].includes(onCollectionExists)
-    ) {
-        throw new Error('when set "onCollectionExists" should be either "throw" or "overwrite"');
     }
 }

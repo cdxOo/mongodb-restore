@@ -7,7 +7,7 @@
   },
   "main": "src/index.js",
   "scripts": {
-    "test": "npx mocha --bail src/*.spec.js",
+    "test": "npx mocha --bail test/*.spec.js",
     "release:dry": "npx release-it --dry-run --no-npm",
     "release:alpha": "release-it --preRelease=alpha",
     "release:beta": "release-it --preRelease=beta",

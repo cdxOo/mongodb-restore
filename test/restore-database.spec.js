@@ -3,13 +3,13 @@ var expect = require('chai').expect,
     fspath = require('path'),
     { ObjectId } = require('mongodb');
 
-var restore = require('./restore-database');
+var restore = require('../src/restore-database');
 
 var {
     initTestEnv,
     findInCollection,
     ejson,
-} = require('./test-helpers');
+} = require('../test-tools/test-helpers');
 
 describe('restore-database', () => {
     
@@ -74,6 +74,25 @@ describe('restore-database', () => {
             }
         ]))
 
+    });
+
+    it('applies filterDocuments to every collection', async () => {
+        var keep = [ 'two', 'three' ];
+        await restore({
+            uri,
+            database: dbName,
+            from: fspath.join(
+                __dirname,
+                '..', 'fixtures', 'restore-database', dbName
+            ),
+            filterDocuments: (doc) => keep.includes(doc.myprop),
+        });
+
+        var foo = await findInCollection({ dbHandle, collection: 'foo' });
+        var bar = await findInCollection({ dbHandle, collection: 'bar' });
+
+        expect(foo.map(it => it.myprop)).to.eql([ 'two' ]);
+        expect(bar.map(it => it.myprop)).to.eql([ 'three' ]);
     });
 
 });
