@@ -87,6 +87,12 @@ await restore.dump({
                   // available options:
                   //    'throw'
                   //    'overwrite'
+    filterDocuments: (doc) => (
+        doc.status !== 'deleted'
+    ),            // only restore documents for which this returns
+                  // true; called with the document as read from
+                  // the dump, before transformDocuments
+                  // optional; default = restore all documents
     transformDocuments: (doc, { collection, database }) => {
         var transformed = doStuff(doc);
         return transformed;
@@ -95,7 +101,8 @@ await restore.dump({
 
 await retore.database({
     // same as in dump()
-    con, uri, clean, onCollectionExists, transformDocuments
+    con, uri, clean, onCollectionExists,
+    filterDocuments, transformDocuments
     //
     
     database: 'my-database-name',
@@ -109,11 +116,9 @@ await retore.database({
 
 await restore.collection({
     // same as in database()
-    con,
-    uri,
-    clean,
-    onCollectionExists,
-    transformDocuments,
+    con, uri, clean, onCollectionExists,
+    filterDocuments, transformDocuments,
+    
     database,
     //
     
@@ -125,20 +130,17 @@ await restore.collection({
                   // to be restored
     limit: 100,   // optionally you can choose to not
                   // restore all the documents but just
-                  // the first e.g. 100
+                  // the first e.g. 100; counts documents
+                  // that passed filterDocuments
                   // optional; default = no limit
 });
 
 await restore.buffer({
     // same as in collection()
-    con,
-    uri,
-    clean,
-    onCollectionExists,
-    transformDocuments,
-    database,
-    collection,
-    limit
+    con, uri, clean, onCollectionExists,
+    filterDocuments, transformDocuments,
+
+    database, collection, limit
     //
     
     from: myBuffer,
@@ -149,14 +151,10 @@ await restore.buffer({
 
 await restore.stream({
     // same as in collection()
-    con,
-    uri,
-    clean,
-    onCollectionExists,
-    transformDocuments,
-    database,
-    collection,
-    limit
+    con, uri, clean, onCollectionExists,
+    filterDocuments, transformDocuments,
+
+    database, collection, limit
     //
 
     from: myStream,
