@@ -48,6 +48,10 @@ var doRestoreStream = async (bag) => {
             await internalRestoreDocuments({
                 collectionHandle: dbCollection,
                 documents: readBsonDocuments(
+                    // for-await needs an iterable; this one hands out the
+                    // iterator taken above, so that the iterator read from
+                    // is the same one closed in the finally below (passing
+                    // "from" would create a second iterator)
                     { [Symbol.asyncIterator]: () => iterator },
                     { source }
                 ),
