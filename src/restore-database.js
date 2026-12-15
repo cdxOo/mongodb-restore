@@ -1,7 +1,7 @@
 'use strict';
 var fs = require('fs');
 var fspath = require('path');
-var { doRestoreCollection } = require('./restore-collection');
+var { doRestoreCollection } = require('./restore-core');
 
 var {
     checkOptions,
