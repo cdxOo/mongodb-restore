@@ -1,6 +1,11 @@
 hooks:
   'before:init':
     - 'npm test'
+  'after:bump':
+    # the changelog must start with "<version> / unreleased";
+    # that heading is dated and becomes part of the release commit
+    - 'grep -q "^${version} / unreleased$" CHANGELOG.md'
+    - 'sed -i "1s#^${version} / unreleased\$#${version} / $(date +%Y-%m-%d)#" CHANGELOG.md'
 git:
   commitMessage: "chore(release): v${version}"
   requireCommits: false

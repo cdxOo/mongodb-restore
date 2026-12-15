@@ -1,4 +1,4 @@
-2.1.0 / unreleased
+2.1.0 / 2026-12-15
 ==================
 
   * FEATURE: restore.stream() restores from node streams or any
