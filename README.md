@@ -103,12 +103,19 @@ await restore.dump({
                   // <collection>.metadata.json files of the dump,
                   // see "Metadata" below
                   // optional; default = false
+    promoteValues: true,
+                  // when true, numbers are converted to plain js
+                  // numbers; set to false to keep their bson types
+                  // (Int32, Double, Long) as they are in the dump,
+                  // see "Number types" below
+                  // optional; default = true
 });
 
 await restore.database({
     // same as in dump()
     con, uri, clean, onCollectionExists,
-    filterDocuments, transformDocuments, restoreMetadata
+    filterDocuments, transformDocuments, restoreMetadata,
+    promoteValues
     //
     
     database: 'my-database-name',
@@ -123,7 +130,7 @@ await restore.database({
 await restore.collection({
     // same as in database()
     con, uri, clean, onCollectionExists,
-    filterDocuments, transformDocuments,
+    filterDocuments, transformDocuments, promoteValues,
     
     database,
     //
@@ -144,7 +151,7 @@ await restore.collection({
 await restore.buffer({
     // same as in collection()
     con, uri, clean, onCollectionExists,
-    filterDocuments, transformDocuments,
+    filterDocuments, transformDocuments, promoteValues,
 
     database, collection, limit
     //
@@ -158,7 +165,7 @@ await restore.buffer({
 await restore.stream({
     // same as in collection()
     con, uri, clean, onCollectionExists,
-    filterDocuments, transformDocuments,
+    filterDocuments, transformDocuments, promoteValues,
 
     database, collection, limit
     //
@@ -187,6 +194,16 @@ await restore.stream({
   fails part way through, the documents inserted up to that point
   stay in the collection. This applies to `collection()`, `buffer()`
   and `stream()`, and therefore also to `database()` and `dump()`.
+  When a collection fails in `database()` or `dump()` the others are
+  still restored; the first error is thrown once all of them are done.
+* **Number types are not kept by default.** Numbers are converted to
+  plain js numbers, so whole numbers are restored as `Int32` when they
+  fit, even if they were `Double` or `Long` in the dump. Set
+  `promoteValues: false` to keep the types. `filterDocuments` and
+  `transformDocuments` then get `Int32`, `Double` and `Long` objects;
+  convert them before use, e.g. `Number(doc.count) === 5`, since
+  `doc.count === 5` is always false and `+` on a `Long` concatenates
+  strings.
 * **Metadata** (`restoreMetadata`, only `dump()` and `database()`):
   collection options are applied when a collection is created and
   indexes are created after its documents were inserted. Collections

@@ -21,6 +21,8 @@ var doRestoreStream = async (bag) => {
 
         filterDocuments,
         transformDocuments,
+        // set to false to keep the number types, e.g. Long or Double
+        promoteValues = true,
 
         metadata, // internal use; from .metadata.json
     } = bag;
@@ -64,11 +66,13 @@ var doRestoreStream = async (bag) => {
                     // for-await down stream which has some benefits
                     // over manual 'await iterator.next()'
                     { [Symbol.asyncIterator]: () => iterator },
-                    { source }
+                    { source, promoteValues }
                 ),
                 limit,
                 filterDocuments,
-                transformDocuments,
+                transformDocuments: transformDocuments && (
+                    (doc) => transformDocuments(doc, { collection, database })
+                ),
             });
 
             if (metadata && isCreated) {

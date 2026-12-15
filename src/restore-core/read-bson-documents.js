@@ -7,7 +7,7 @@ var MAX_DOCUMENT_BYTES = 16 * 1024 * 1024 + 16 * 1024; // 16MB + 16KB
 // chunks = (async) iterable that contains buffers,
 // e.g. fs.createReadStream() or [ someBuffer ]
 async function * readBsonDocuments (chunks, bag = {}) {
-    var { source = 'bson input' } = bag;
+    var { source = 'bson input', promoteValues = true } = bag;
 
     var requiredBytes = 4; // bytes required before parsing can progress
     var sourcePosition = 0; // offset of queue.chunks[0] within the source
@@ -36,7 +36,7 @@ async function * readBsonDocuments (chunks, bag = {}) {
         // deserialized documents are consumed by the caller
         // delegating via 'yield*'
         var [ status, ...info ] = (
-            yield* deserializeNextDocuments(currentInputSlice)
+            yield* deserializeNextDocuments(currentInputSlice, { promoteValues })
         );
 
         if (status === 'invalid-doc-size') {
@@ -54,7 +54,7 @@ async function * readBsonDocuments (chunks, bag = {}) {
     }
 }
 
-function * deserializeNextDocuments (buffer) {
+function * deserializeNextDocuments (buffer, bsonOptions) {
     var offset = 0;
     while (buffer.length - offset >= 4) {
         var size = buffer.readInt32LE(offset);
@@ -67,7 +67,10 @@ function * deserializeNextDocuments (buffer) {
 
         // wait here until consumer asks for next doc;
         // docs are consumed by internalRestoreDocuments (delegation)
-        yield BSON.deserialize(buffer.subarray(offset, offset + size));
+        yield BSON.deserialize(
+            buffer.subarray(offset, offset + size),
+            bsonOptions
+        );
         offset += size;
     }
     return [ 'need-next-size-field', offset, 4 ];

@@ -6,6 +6,7 @@ var restoreDatabase = require('./restore-database');
 var {
     checkOptions,
     maybeConnectServer,
+    waitForAll,
 } = require('./utils');
 
 module.exports = (options) => {
@@ -24,6 +25,7 @@ var doRestoreDump = async (bag) => {
         filterDocuments,
         transformDocuments,
         restoreMetadata = false,
+        promoteValues = true,
     } = bag;
 
     // read before connecting, so that a bad path fails before
@@ -41,15 +43,8 @@ var doRestoreDump = async (bag) => {
     var serverConnection = await maybeConnectServer({ con, uri });
 
     try {
-        // TODO: handle erroneous database restores properly
-        await Promise.all(
+        await waitForAll(
             databases.map(({ name, path }) => {
-                var wrappedTransform = undefined;
-                if (transformDocuments) {
-                    wrappedTransform = (doc, info = {}) => (
-                        transformDocuments(doc, { ...info, database: name })
-                    );
-                }
                 return restoreDatabase({
                     con: serverConnection,
                     database: name,
@@ -58,7 +53,8 @@ var doRestoreDump = async (bag) => {
                     clean,
                     onCollectionExists,
                     filterDocuments,
-                    transformDocuments: wrappedTransform,
+                    transformDocuments,
+                    promoteValues,
                     restoreMetadata,
                 })
             })

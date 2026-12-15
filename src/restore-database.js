@@ -9,6 +9,7 @@ var {
     maybeConnectServer,
     readMetadata,
     verifyCollectionsDontExist,
+    waitForAll,
 } = require('./utils');
 
 module.exports = (options) => {
@@ -24,6 +25,7 @@ var doRestoreDatabase = async (bag) => {
         filterDocuments,
         transformDocuments,
         restoreMetadata = false,
+        promoteValues = true,
     } = bag;
     
     var bsonRX = /\.bson$/;
@@ -53,17 +55,8 @@ var doRestoreDatabase = async (bag) => {
             onCollectionExists,
         });
 
-        await Promise.all(
+        await waitForAll(
             collections.map(({ filename, mongoname, metadata }) => {
-                var wrappedTransform = undefined;
-                if (transformDocuments) {
-                    wrappedTransform = (doc, info = {}) => (
-                        transformDocuments(doc, {
-                            ...info,
-                            collection: mongoname
-                        })
-                    );
-                }
                 return doRestoreCollection({
                     con: serverConnection,
                     database,
@@ -73,7 +66,8 @@ var doRestoreDatabase = async (bag) => {
                     clean,
                     onCollectionExists,
                     filterDocuments,
-                    transformDocuments: wrappedTransform,
+                    transformDocuments,
+                    promoteValues,
                     metadata,
                 })
             })

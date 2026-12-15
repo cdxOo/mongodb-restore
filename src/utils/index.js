@@ -5,4 +5,5 @@ module.exports = {
     readMetadata: require('./read-metadata'),
     verifyCollectionsDontExist: require('./verify-collections-dont-exist'),
     tryCreateCollection: require('./try-create-collection'),
+    waitForAll: require('./wait-for-all'),
 }
