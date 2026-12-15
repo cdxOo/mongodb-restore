@@ -1,5 +1,5 @@
 'use strict';
-var BSON = require('bson');
+var { BSON } = require('mongodb');
 
 var MIN_DOCUMENT_BYTES = 5; // int32 size + null byte
 var MAX_DOCUMENT_BYTES = 16 * 1024 * 1024 + 16 * 1024; // 16MB + 16KB

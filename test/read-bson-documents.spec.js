@@ -2,7 +2,7 @@
 var expect = require('chai').expect,
     fs = require('fs'),
     fspath = require('path'),
-    BSON = require('bson');
+    { BSON } = require('mongodb');
 
 var { readBsonDocuments } = require('../src/restore-core');
 var { ejson } = require('../test-tools/test-helpers');

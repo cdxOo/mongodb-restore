@@ -1,3 +1,13 @@
+3.0.0 / unreleased
+==================
+
+  * BREAKING: the mongodb driver is now a peer dependency (^4.17.2) and
+    has to be installed by your project; npm 7 and later do that
+    automatically when it is missing
+  * CHANGE: bson is no longer a dependency of its own; the one that
+    comes with the mongodb driver is used instead
+
+
 2.2.0 / 2026-12-15
 ==================
 

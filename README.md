@@ -5,7 +5,10 @@ Simple pure js module to restore MongoDB dumps from BSON files. No extra tools r
 
 ## Installation
 
-    npm install --save @cdxoo/mongodb-restore
+    npm install --save @cdxoo/mongodb-restore mongodb@4
+
+The [mongodb driver](https://www.npmjs.com/package/mongodb) is a peer
+dependency. Version 4.x (>= 4.17.2) is required.
 
 
 ## Resources

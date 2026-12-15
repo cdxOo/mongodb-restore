@@ -1,7 +1,7 @@
 'use strict';
 var fs = require('fs');
 var fspath = require('path');
-var { EJSON } = require('bson');
+var { BSON } = require('mongodb');
 
 var readMetadata = (bag) => {
     var { from, collection } = bag;
@@ -14,7 +14,7 @@ var readMetadata = (bag) => {
     try {
         // canonical mode keeps number types, e.g. Int32 vs Double
         var text = fs.readFileSync(path, 'utf8');
-        return EJSON.parse(text, { relaxed: false });
+        return BSON.EJSON.parse(text, { relaxed: false });
     }
     catch (e) {
         throw new Error(`cannot read metadata file ${path}: ${e.message}`);

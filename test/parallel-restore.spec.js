@@ -3,7 +3,7 @@ var { expect } = require('chai');
 var fs = require('fs');
 var os = require('os');
 var fspath = require('path');
-var BSON = require('bson');
+var { BSON } = require('mongodb');
 
 var { initTestEnv } = require('../test-tools/test-helpers');
 var restore = require('../src');

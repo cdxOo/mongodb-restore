@@ -1,7 +1,6 @@
 'use strict';
 var { MongoMemoryServer } = require('mongodb-memory-server');
-var { MongoClient } = require('mongodb');
-var { EJSON } = require('bson');
+var { MongoClient, BSON } = require('mongodb');
 
 var createServer = async (serverProps = {}) => {
     var server = new MongoMemoryServer(serverProps);
@@ -57,7 +56,7 @@ var initTestEnv = async (serverProps = {}) => {
 }
 
 var ejson = (entity) => (
-    JSON.parse(EJSON.stringify(entity))
+    JSON.parse(BSON.EJSON.stringify(entity))
 );
 
 module.exports = {
