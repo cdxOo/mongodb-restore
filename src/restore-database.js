@@ -57,15 +57,6 @@ var doRestoreDatabase = async (bag) => {
 
         await waitForAll(
             collections.map(({ filename, mongoname, metadata }) => {
-                var wrappedTransform = undefined;
-                if (transformDocuments) {
-                    wrappedTransform = (doc, info = {}) => (
-                        transformDocuments(doc, {
-                            ...info,
-                            collection: mongoname
-                        })
-                    );
-                }
                 return doRestoreCollection({
                     con: serverConnection,
                     database,
@@ -75,7 +66,7 @@ var doRestoreDatabase = async (bag) => {
                     clean,
                     onCollectionExists,
                     filterDocuments,
-                    transformDocuments: wrappedTransform,
+                    transformDocuments,
                     promoteValues,
                     metadata,
                 })

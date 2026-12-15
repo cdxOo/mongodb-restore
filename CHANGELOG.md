@@ -4,6 +4,10 @@
   * FEATURE: promoteValues option; set to false to keep number types
     (Int32, Double, Long) as they are in the dump; by default e.g.
     Double(1) and Long(1) are still restored as Int32
+  * FIX: transformDocuments now gets { collection, database } as second
+    argument in all functions; before, it was missing in
+    restore.collection(), restore.buffer() and restore.stream(), and
+    restore.database() did not pass the database
   * FIX: when a collection fails, restore.database() and
     restore.dump() now finish restoring the others before they throw
     the error and close the connection

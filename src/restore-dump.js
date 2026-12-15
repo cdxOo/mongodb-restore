@@ -45,12 +45,6 @@ var doRestoreDump = async (bag) => {
     try {
         await waitForAll(
             databases.map(({ name, path }) => {
-                var wrappedTransform = undefined;
-                if (transformDocuments) {
-                    wrappedTransform = (doc, info = {}) => (
-                        transformDocuments(doc, { ...info, database: name })
-                    );
-                }
                 return restoreDatabase({
                     con: serverConnection,
                     database: name,
@@ -59,7 +53,7 @@ var doRestoreDump = async (bag) => {
                     clean,
                     onCollectionExists,
                     filterDocuments,
-                    transformDocuments: wrappedTransform,
+                    transformDocuments,
                     promoteValues,
                     restoreMetadata,
                 })

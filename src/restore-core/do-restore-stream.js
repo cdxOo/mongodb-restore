@@ -70,7 +70,9 @@ var doRestoreStream = async (bag) => {
                 ),
                 limit,
                 filterDocuments,
-                transformDocuments,
+                transformDocuments: transformDocuments && (
+                    (doc) => transformDocuments(doc, { collection, database })
+                ),
             });
 
             if (metadata && isCreated) {
