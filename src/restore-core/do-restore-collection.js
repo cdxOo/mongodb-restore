@@ -2,9 +2,6 @@
 var fs = require('fs');
 var doRestoreStream = require('./do-restore-stream');
 
-// shared by restore.collection() and restore.database(); restores the
-// bson file "from" without checking the options again; also takes
-// "metadata" (see do-restore-stream.js)
 var doRestoreCollection = async (bag) => {
     var { from, ...pass } = bag;
 

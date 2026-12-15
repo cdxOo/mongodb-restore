@@ -101,17 +101,16 @@ var withMetadata = (bag) => {
 
         if (type === 'view') {
             emitWarning(
-                `${database}.${it.mongoname} is a view; views are not`
-                + ' restored, its bson file was skipped',
+                `${database}.${it.mongoname} is a view;`
+                + ` didn't restore`,
                 'METADATA_VIEW_SKIPPED'
             );
             continue;
         }
         if (type !== 'collection') {
             emitWarning(
-                `${database}.${it.mongoname} has the unsupported type`
-                + ` "${type}"; its documents are restored into a plain`
-                + ' collection without its metadata',
+                `unsupported type "${type}" at ${database}.${it.mongoname};`
+                + ` metadata was skipped`,
                 'METADATA_UNSUPPORTED_TYPE'
             );
             metadata = undefined;

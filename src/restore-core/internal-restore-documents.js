@@ -2,10 +2,7 @@
 
 var BATCH_SIZE = 1000;
 
-// inserts documents from an (async) iterable in batches so that
-// at most one batch is held in memory at a time;
-// "limit" counts documents after filtering, and reading stops
-// as soon as it is reached
+// NOTE: "limit" counts documents after filtering
 var internalRestoreDocuments = async (bag) => {
     var {
         collectionHandle,

@@ -1,12 +1,10 @@
 'use strict';
 var BSON = require('bson');
 
-var MIN_DOCUMENT_BYTES = 5; // int32 size + terminating null byte
-// largest document the server can hold internally (16 MiB + 16 KiB)
-var MAX_DOCUMENT_BYTES = 16 * 1024 * 1024 + 16 * 1024;
+var MIN_DOCUMENT_BYTES = 5; // int32 size + null byte
+var MAX_DOCUMENT_BYTES = 16 * 1024 * 1024 + 16 * 1024; // 16MB + 16KB
 
-// yields the documents of a stream of concatenated bson documents
-// (the mongodump format); "chunks" is any (async) iterable of buffers,
+// chunks = (async) iterable that contains buffers,
 // e.g. fs.createReadStream() or [ someBuffer ]
 async function * readBsonDocuments (chunks, bag = {}) {
     var { source = 'bson input' } = bag;
@@ -56,14 +54,6 @@ async function * readBsonDocuments (chunks, bag = {}) {
     }
 }
 
-// yields every complete document in "buffer"; when done returns
-// [ status, offset, size ]:
-//   [ 'invalid-doc-size', offset, size ]: the document at "offset" has an
-//       impossible size; documents before it were yielded
-//   [ 'need-more-bytes', consumedBytes, requiredBytes ]: the document
-//       at "consumedBytes" is incomplete and "requiredBytes" long
-//   [ 'need-next-size-field', consumedBytes, 4 ]: every complete document was
-//       yielded; less than 4 bytes (the next size field) are left
 function * deserializeNextDocuments (buffer) {
     var offset = 0;
     while (buffer.length - offset >= 4) {

@@ -1,27 +1,18 @@
 'use strict';
-var {
-    maybeConnectServer,
-    tryCreateCollection,
-    emitWarning,
-} = require('../utils');
+var { maybeConnectServer, tryCreateCollection, emitWarning }
+    = require('../utils');
+
 var readBsonDocuments = require('./read-bson-documents');
 var internalRestoreDocuments = require('./internal-restore-documents');
 var restoreIndexes = require('./restore-indexes');
 
-// shared by restore.stream(), restore.buffer() and restore.collection();
-// "from" is any (async) iterable of node buffers; it is always closed
-// when the restore ends, whether it succeeded, failed or stopped early
-// (limit), and also when it fails before reading started;
-// "metadata" (internal, from restore.database()) is the parsed
-// <collection>.metadata.json: its options are used when the collection
-// is created, its indexes are created after the documents
 var doRestoreStream = async (bag) => {
     var {
         con,
         uri,
         database,
         collection,
-        from,
+        from, // any (async) iterable of node buffers; auto-closes
         source = 'stream',
 
         limit,
@@ -31,7 +22,7 @@ var doRestoreStream = async (bag) => {
         filterDocuments,
         transformDocuments,
 
-        metadata,
+        metadata, // internal use; from .metadata.json
     } = bag;
 
     // taken up front so that it can be closed in any case
@@ -61,8 +52,7 @@ var doRestoreStream = async (bag) => {
                 );
             }
 
-            // a collection we just created is empty; deleting from it
-            // would also fail when it is capped (from dumped metadata)
+            // newly created capped collections fail when we delete here
             if (clean && !isCreated) {
                 await dbCollection.deleteMany({});
             }
@@ -70,10 +60,9 @@ var doRestoreStream = async (bag) => {
             await internalRestoreDocuments({
                 collectionHandle: dbCollection,
                 documents: readBsonDocuments(
-                    // for-await needs an iterable; this one hands out the
-                    // iterator taken above, so that the iterator read from
-                    // is the same one closed in the finally below (passing
-                    // "from" would create a second iterator)
+                    // wrapper to keep the iterator the same so we can use
+                    // for-await down stream which has some benefits
+                    // over manual 'await iterator.next()'
                     { [Symbol.asyncIterator]: () => iterator },
                     { source }
                 ),
@@ -98,8 +87,8 @@ var doRestoreStream = async (bag) => {
     }
     finally {
         await closeIterator(iterator);
-        // a node stream's iterator only destroys the stream once
-        // iteration has started, so destroy it explicitly as well
+        // explicitely destory stream in case iteration didnt start yet
+        // which node stream iterator doesnt cover
         closeSource(from);
     }
 }
@@ -110,9 +99,9 @@ var getIterator = (from) => (
     : from[Symbol.iterator]()
 );
 
-// return() destroys node streams and finishes generators; it is a no-op
-// when iteration already ended; errors are swallowed so that they do not
-// hide the error that ended the restore
+// return() destroys node streams and finishes generators
+// its noop when iteration already ended
+// errors are swallowed to avoid hiding the actual error that broke restore
 var closeIterator = async (iterator) => {
     if (typeof iterator.return === 'function') {
         try {
@@ -122,8 +111,7 @@ var closeIterator = async (iterator) => {
     }
 }
 
-// best effort, also used for sources that were rejected by option checks
-// and therefore never reached doRestoreStream()
+// NOTE: best effort, works for now maybe review later
 var closeSource = (from) => {
     if (!from) {
         return;

@@ -3,8 +3,6 @@ var fs = require('fs');
 var fspath = require('path');
 var { EJSON } = require('bson');
 
-// reads <collection>.metadata.json as written by mongodump (and
-// @cdxoo/mongodb-dump); returns undefined when there is none
 var readMetadata = (bag) => {
     var { from, collection } = bag;
 

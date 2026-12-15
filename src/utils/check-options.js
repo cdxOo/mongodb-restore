@@ -1,24 +1,19 @@
 'use strict';
-
 var ON_COLLECTION_EXISTS = [ 'throw', 'overwrite' ];
 
-// validates the options of the public restore functions;
-// "required" lists the options the function needs besides "from"
-// and the connection, "fromType" is 'path', 'buffer' or 'stream'
 var checkOptions = (options, bag = {}) => {
-    var { required = [], fromType = 'path' } = bag;
+    var {
+        required = [], // stuff aside from 'from' and 'con'/'uri'
+        fromType = 'path' // path|buffer|stream
+    } = bag;
 
     if (!options || typeof options !== 'object') {
         throw new Error('options must be an object');
     }
 
     var {
-        con,
-        uri,
-        from,
-        onCollectionExists,
-        filterDocuments,
-        transformDocuments,
+        con, uri, from, onCollectionExists,
+        filterDocuments, transformDocuments,
     } = options;
 
     if (!con && !uri) {

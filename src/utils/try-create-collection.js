@@ -1,8 +1,6 @@
 'use strict';
 var verifyCollectionsDontExist = require('./verify-collections-dont-exist');
 
-// creates the collection when it does not exist yet (with "options",
-// e.g. from dumped metadata); returns whether it was created
 var tryCreateCollection = async (bag) => {
     var { dbHandle, collection, onCollectionExists, options } = bag;
 
@@ -11,11 +9,13 @@ var tryCreateCollection = async (bag) => {
         collections: [ collection ],
         onCollectionExists
     })
-    
+   
+    var didCreate = false;
     if (doesntExist) {
         await dbHandle.createCollection(collection, options);
+        didCreate = true;
     }
-    return doesntExist;
+    return didCreate;
 }
 
 module.exports = tryCreateCollection;
