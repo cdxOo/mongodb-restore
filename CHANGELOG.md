@@ -1,4 +1,4 @@
-3.0.0-alpha.0 / unreleased
+3.0.0-alpha.0 / 2026-12-15
 ==================
 
   * BREAKING: the mongodb driver is now a peer dependency (^4.17.2) and
