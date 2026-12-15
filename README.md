@@ -99,7 +99,7 @@ await restore.dump({
     },            // transform the documents while restoring them
 });
 
-await retore.database({
+await restore.database({
     // same as in dump()
     con, uri, clean, onCollectionExists,
     filterDocuments, transformDocuments
