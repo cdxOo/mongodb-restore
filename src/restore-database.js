@@ -9,6 +9,7 @@ var {
     maybeConnectServer,
     readMetadata,
     verifyCollectionsDontExist,
+    waitForAll,
 } = require('./utils');
 
 module.exports = (options) => {
@@ -53,7 +54,7 @@ var doRestoreDatabase = async (bag) => {
             onCollectionExists,
         });
 
-        await Promise.all(
+        await waitForAll(
             collections.map(({ filename, mongoname, metadata }) => {
                 var wrappedTransform = undefined;
                 if (transformDocuments) {

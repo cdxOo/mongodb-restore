@@ -187,6 +187,8 @@ await restore.stream({
   fails part way through, the documents inserted up to that point
   stay in the collection. This applies to `collection()`, `buffer()`
   and `stream()`, and therefore also to `database()` and `dump()`.
+  When a collection fails in `database()` or `dump()` the others are
+  still restored; the first error is thrown once all of them are done.
 * **Metadata** (`restoreMetadata`, only `dump()` and `database()`):
   collection options are applied when a collection is created and
   indexes are created after its documents were inserted. Collections

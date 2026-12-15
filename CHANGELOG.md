@@ -1,3 +1,11 @@
+2.1.1 / unreleased
+==================
+
+  * FIX: when a collection fails, restore.database() and
+    restore.dump() now finish restoring the others before they throw
+    the error and close the connection
+
+
 2.1.0 / 2026-12-15
 ==================
 

@@ -6,6 +6,7 @@ var restoreDatabase = require('./restore-database');
 var {
     checkOptions,
     maybeConnectServer,
+    waitForAll,
 } = require('./utils');
 
 module.exports = (options) => {
@@ -41,8 +42,7 @@ var doRestoreDump = async (bag) => {
     var serverConnection = await maybeConnectServer({ con, uri });
 
     try {
-        // TODO: handle erroneous database restores properly
-        await Promise.all(
+        await waitForAll(
             databases.map(({ name, path }) => {
                 var wrappedTransform = undefined;
                 if (transformDocuments) {
