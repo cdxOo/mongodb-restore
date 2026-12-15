@@ -25,6 +25,7 @@ var doRestoreDump = async (bag) => {
         filterDocuments,
         transformDocuments,
         restoreMetadata = false,
+        promoteValues = true,
     } = bag;
 
     // read before connecting, so that a bad path fails before
@@ -59,6 +60,7 @@ var doRestoreDump = async (bag) => {
                     onCollectionExists,
                     filterDocuments,
                     transformDocuments: wrappedTransform,
+                    promoteValues,
                     restoreMetadata,
                 })
             })

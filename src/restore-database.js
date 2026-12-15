@@ -25,6 +25,7 @@ var doRestoreDatabase = async (bag) => {
         filterDocuments,
         transformDocuments,
         restoreMetadata = false,
+        promoteValues = true,
     } = bag;
     
     var bsonRX = /\.bson$/;
@@ -75,6 +76,7 @@ var doRestoreDatabase = async (bag) => {
                     onCollectionExists,
                     filterDocuments,
                     transformDocuments: wrappedTransform,
+                    promoteValues,
                     metadata,
                 })
             })

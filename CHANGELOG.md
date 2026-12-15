@@ -1,6 +1,9 @@
-2.1.1 / unreleased
+2.2.0 / unreleased
 ==================
 
+  * FEATURE: promoteValues option; set to false to keep number types
+    (Int32, Double, Long) as they are in the dump; by default e.g.
+    Double(1) and Long(1) are still restored as Int32
   * FIX: when a collection fails, restore.database() and
     restore.dump() now finish restoring the others before they throw
     the error and close the connection
