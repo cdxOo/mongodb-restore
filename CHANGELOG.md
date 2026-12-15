@@ -1,4 +1,4 @@
-2.2.0 / unreleased
+2.2.0 / 2026-12-15
 ==================
 
   * FEATURE: promoteValues option; set to false to keep number types
