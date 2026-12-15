@@ -1,12 +1,20 @@
 'use strict';
-var { maybeConnectServer, tryCreateCollection } = require('../utils');
+var {
+    maybeConnectServer,
+    tryCreateCollection,
+    emitWarning,
+} = require('../utils');
 var readBsonDocuments = require('./read-bson-documents');
 var internalRestoreDocuments = require('./internal-restore-documents');
+var restoreIndexes = require('./restore-indexes');
 
 // shared by restore.stream(), restore.buffer() and restore.collection();
 // "from" is any (async) iterable of node buffers; it is always closed
 // when the restore ends, whether it succeeded, failed or stopped early
-// (limit), and also when it fails before reading started
+// (limit), and also when it fails before reading started;
+// "metadata" (internal, from restore.database()) is the parsed
+// <collection>.metadata.json: its options are used when the collection
+// is created, its indexes are created after the documents
 var doRestoreStream = async (bag) => {
     var {
         con,
@@ -22,6 +30,8 @@ var doRestoreStream = async (bag) => {
 
         filterDocuments,
         transformDocuments,
+
+        metadata,
     } = bag;
 
     // taken up front so that it can be closed in any case
@@ -35,13 +45,25 @@ var doRestoreStream = async (bag) => {
             var dbHandle = serverConnection.db(database);
             var dbCollection = dbHandle.collection(collection);
 
-            await tryCreateCollection({
+            var isCreated = await tryCreateCollection({
                 dbHandle,
                 collection,
-                onCollectionExists
+                onCollectionExists,
+                options: metadata && metadata.options,
             });
 
-            if (clean) {
+            if (metadata && !isCreated) {
+                emitWarning(
+                    `collection ${database}.${collection} already exists;`
+                    + ' its options and indexes from the dumped metadata'
+                    + ' were not restored',
+                    'METADATA_COLLECTION_EXISTS'
+                );
+            }
+
+            // a collection we just created is empty; deleting from it
+            // would also fail when it is capped (from dumped metadata)
+            if (clean && !isCreated) {
                 await dbCollection.deleteMany({});
             }
 
@@ -59,6 +81,14 @@ var doRestoreStream = async (bag) => {
                 filterDocuments,
                 transformDocuments,
             });
+
+            if (metadata && isCreated) {
+                await restoreIndexes({
+                    dbHandle,
+                    collection,
+                    indexes: metadata.indexes,
+                });
+            }
         }
         finally {
             if (isInternalConnection) {

@@ -22,12 +22,12 @@ var doRestoreDump = async (bag) => {
         clean = true,
         onCollectionExists = 'throw',
         filterDocuments,
-        transformDocuments
+        transformDocuments,
+        restoreMetadata = false,
     } = bag;
 
-    var isInternalConnection = !con;
-    var serverConnection = await maybeConnectServer({ con, uri });
-
+    // read before connecting, so that a bad path fails before
+    // a connection is opened
     var databases = (
         fs.readdirSync(from)
         .map(filename => ({
@@ -36,6 +36,9 @@ var doRestoreDump = async (bag) => {
         }))
         .filter(it => fs.statSync(it.path).isDirectory())
     );
+
+    var isInternalConnection = !con;
+    var serverConnection = await maybeConnectServer({ con, uri });
 
     try {
         // TODO: handle erroneous database restores properly
@@ -55,7 +58,8 @@ var doRestoreDump = async (bag) => {
                     clean,
                     onCollectionExists,
                     filterDocuments,
-                    transformDocuments: wrappedTransform
+                    transformDocuments: wrappedTransform,
+                    restoreMetadata,
                 })
             })
         );

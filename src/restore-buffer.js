@@ -7,7 +7,9 @@ module.exports = (options) => {
         required: [ 'database', 'collection' ],
         fromType: 'buffer',
     });
-    return doRestoreBuffer(options);
+    // "metadata" is internal (restore.database() only) for now
+    var { metadata, ...pass } = options;
+    return doRestoreBuffer(pass);
 }
 
 var doRestoreBuffer = async (bag) => {

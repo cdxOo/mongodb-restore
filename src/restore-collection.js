@@ -5,7 +5,9 @@ var { doRestoreStream } = require('./restore-core');
 
 module.exports = (options) => {
     checkOptions(options, { required: [ 'database', 'collection' ] });
-    return doRestoreCollection(options);
+    // "metadata" is internal (restore.database() only) for now
+    var { metadata, ...pass } = options;
+    return doRestoreCollection(pass);
 }
 
 var doRestoreCollection = async (bag) => {
@@ -17,6 +19,10 @@ var doRestoreCollection = async (bag) => {
 
     await doRestoreStream({ ...pass, from: readFile(from), source: from });
 };
+
+// internal: used by restore.database() without checking the options
+// again; also takes "metadata" (see restore-core/do-restore-stream.js)
+module.exports.doRestoreCollection = doRestoreCollection;
 
 // the file is only opened once iteration starts, so nothing is opened
 // when the restore fails before reading (e.g. collection exists)

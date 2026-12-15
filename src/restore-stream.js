@@ -15,5 +15,7 @@ module.exports = (options) => {
         doRestoreStream.closeSource(options && options.from);
         throw e;
     }
-    return doRestoreStream({ ...options, source: 'stream' });
+    // "metadata" is internal (restore.database() only) for now
+    var { metadata, ...pass } = options;
+    return doRestoreStream({ ...pass, source: 'stream' });
 }

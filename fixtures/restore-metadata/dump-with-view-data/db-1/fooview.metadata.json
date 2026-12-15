@@ -1,0 +1,1 @@
+{"options":{"viewOn":"foo","pipeline":[{"$match":{"n":{"$numberInt":"1"}}}]},"indexes":[],"collectionName":"fooview","type":"view"}

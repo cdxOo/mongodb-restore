@@ -97,12 +97,18 @@ await restore.dump({
         var transformed = doStuff(doc);
         return transformed;
     },            // transform the documents while restoring them
+    restoreMetadata: true,
+                  // also restore collection options (e.g. capped,
+                  // validator) and indexes from the
+                  // <collection>.metadata.json files of the dump,
+                  // see "Metadata" below
+                  // optional; default = false
 });
 
 await restore.database({
     // same as in dump()
     con, uri, clean, onCollectionExists,
-    filterDocuments, transformDocuments
+    filterDocuments, transformDocuments, restoreMetadata
     //
     
     database: 'my-database-name',
@@ -181,6 +187,18 @@ await restore.stream({
   fails part way through, the documents inserted up to that point
   stay in the collection. This applies to `collection()`, `buffer()`
   and `stream()`, and therefore also to `database()` and `dump()`.
+* **Metadata** (`restoreMetadata`, only `dump()` and `database()`):
+  collection options are applied when a collection is created and
+  indexes are created after its documents were inserted. Collections
+  that already exist (`onCollectionExists: 'overwrite'`) are left as
+  they are: neither their options nor their indexes are changed, a
+  warning is emitted instead. Views are not restored; when a view
+  comes with a bson file (e.g. written by `@cdxoo/mongodb-dump`) that
+  file is skipped with a warning. Other collection types (e.g.
+  time-series) are restored as plain collections without their
+  metadata, also with a warning. Warnings are node process warnings
+  (type `MongodbRestoreWarning`), printed to stderr by default and
+  available via `process.on('warning', ...)`.
 * **Archives are not supported.** Dumps created with
   `mongodump --archive` (a single file or stream containing multiple
   collections) cannot be restored; `dump()` and `database()` expect
