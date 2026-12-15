@@ -1,3 +1,35 @@
+2.1.0 / unreleased
+==================
+
+  * FEATURE: restore.stream() restores from node streams or any
+    (async) iterable of buffers
+  * FEATURE: bson input is now read and inserted incrementally in
+    batches instead of being loaded into memory at once
+  * FEATURE: restore.dump() and restore.database() can restore
+    collection options and indexes from dumped metadata
+    (restoreMetadata: true)
+  * FIX: restore.database() and restore.dump() now pass
+    filterDocuments down to the collections
+  * FIX: restore.buffer() now validates onCollectionExists
+  * FIX: invalid options (e.g. non-function transformDocuments) now
+    throw before anything is written to the database
+  * FIX: restore.database() and restore.dump() no longer leave their
+    connection open when "from" cannot be read
+  * CHANGE: a corrupt file or failing stream can leave a partially
+    restored collection (documents are inserted in batches)
+  * CHANGE: corrupt bson input now raises an error naming the byte
+    position
+  * test files are no longer included in the published package
+  * updated dev dependencies (chai, mocha, release-it)
+
+
+2.0.1 / 2024-06-28
+==================
+
+  * README now states that no extra tools (i.e. mongo-tools) are
+    required
+
+
 2.0.0 / 2024-06-28
 ==================
 

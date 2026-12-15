@@ -7,10 +7,10 @@ var {
     initTestEnv,
     findInCollection,
     ejson,
-} = require('./test-helpers');
+} = require('../test-tools/test-helpers');
 
-var restore = require('./restore-dump');
-var errors = require('./errors');
+var restore = require('../src/restore-dump');
+var errors = require('../src/errors');
 
 
 describe('restore-dump', () => {
@@ -212,6 +212,31 @@ describe('restore-dump', () => {
                 },
             ]))
 
+        });
+    })
+
+    describe('filter documents', () => {
+        it('applies filterDocuments to every database', async () => {
+            var keep = [ 'one', 'four', 'alice' ];
+            await restore({
+                uri,
+                from: fspath.join(
+                    __dirname,
+                    '..', 'fixtures', 'restore-dump', 'dump-1'
+                ),
+                filterDocuments: (doc) => keep.includes(doc.myprop),
+            });
+
+            var props = async (db, collection) => (
+                (await findInCollection({
+                    dbHandle: serverConnection.db(db),
+                    collection,
+                })).map(it => it.myprop)
+            );
+
+            expect(await props('db-1', 'foo')).to.eql([ 'one' ]);
+            expect(await props('db-1', 'bar')).to.eql([ 'four' ]);
+            expect(await props('db-2', 'alice')).to.eql([ 'alice' ]);
         });
     })
 });

@@ -7,10 +7,10 @@ var {
     initTestEnv,
     findInCollection,
     ejson,
-} = require('./test-helpers');
+} = require('../test-tools/test-helpers');
 
-var restore = require('./restore-collection');
-var errors = require('./errors');
+var restore = require('../src/restore-collection');
+var errors = require('../src/errors');
 
 
 describe('restore-collection', () => {
@@ -230,13 +230,22 @@ describe('restore-collection', () => {
                     __dirname,
                     '..', 'fixtures', 'restore-collection', 'large.bson'
                 ),
-                filter: (it) => (
+                filterDocuments: (it) => (
                     it.pin.startsWith('18')
                 )
             });
             var e = new Date().getTime();
             //console.log(e-s);
 
+            var documents = await findInCollection({
+                dbHandle,
+                collection: 'foo'
+            });
+            // large.bson has 9990 documents, 100 of them with
+            // a pin starting with '18'
+            expect(documents).to.have.length(100);
+            expect(documents.every(it => it.pin.startsWith('18')))
+                .to.equal(true);
         })
     });
 

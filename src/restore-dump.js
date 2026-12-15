@@ -3,7 +3,10 @@ var fs = require('fs');
 var fspath = require('path');
 var restoreDatabase = require('./restore-database');
 
-var { maybeConnectServer } = require('./utils');
+var {
+    checkOptions,
+    maybeConnectServer,
+} = require('./utils');
 
 module.exports = (options) => {
     checkOptions(options);
@@ -18,11 +21,13 @@ var doRestoreDump = async (bag) => {
 
         clean = true,
         onCollectionExists = 'throw',
-        transformDocuments
+        filterDocuments,
+        transformDocuments,
+        restoreMetadata = false,
     } = bag;
 
-    var serverConnection = await maybeConnectServer({ con, uri });
-
+    // read before connecting, so that a bad path fails before
+    // a connection is opened
     var databases = (
         fs.readdirSync(from)
         .map(filename => ({
@@ -31,6 +36,9 @@ var doRestoreDump = async (bag) => {
         }))
         .filter(it => fs.statSync(it.path).isDirectory())
     );
+
+    var isInternalConnection = !con;
+    var serverConnection = await maybeConnectServer({ con, uri });
 
     try {
         // TODO: handle erroneous database restores properly
@@ -49,42 +57,16 @@ var doRestoreDump = async (bag) => {
 
                     clean,
                     onCollectionExists,
-                    transformDocuments: wrappedTransform
+                    filterDocuments,
+                    transformDocuments: wrappedTransform,
+                    restoreMetadata,
                 })
             })
         );
     }
     finally {
-        if (!con) {
+        if (isInternalConnection) {
             serverConnection.close()
         }
-    }
-}
-
-var checkOptions = (bag) => {
-    var {
-        con,
-        uri,
-        from,
-        onCollectionExists
-    } = bag;
-
-    if (!con && !uri) {
-        throw new Error('neither "con" nor "uri" option was given');
-    }
-
-    if (con && uri) {
-        throw new Error('you cannot use both "uri" and "con" option');
-    }
-
-    if (!from) {
-        throw new Error('missing "from" option');
-    }
-    
-    if (
-        onCollectionExists
-        && !['throw', 'overwrite'].includes(onCollectionExists)
-    ) {
-        throw new Error('when set "onCollectionExists" should be either "throw" or "overwrite"');
     }
 }

@@ -1,35 +1,35 @@
 'use strict';
 var fs = require('fs');
 var fspath = require('path');
-var restoreCollection = require('./restore-collection');
+var { doRestoreCollection } = require('./restore-core');
 
 var {
+    checkOptions,
+    emitWarning,
     maybeConnectServer,
+    readMetadata,
     verifyCollectionsDontExist,
 } = require('./utils');
 
 module.exports = (options) => {
-    checkOptions(options);
+    checkOptions(options, { required: [ 'database' ] });
     return doRestoreDatabase(options);
 }
 
 var doRestoreDatabase = async (bag) => {
     var {
-        con,
-        uri,
-        database,
-        from,
-
+        con, uri, database, from,
         clean = true,
         onCollectionExists = 'throw',
+        filterDocuments,
         transformDocuments,
+        restoreMetadata = false,
     } = bag;
     
     var bsonRX = /\.bson$/;
 
-    var serverConnection = await maybeConnectServer({ con, uri });
-    var dbHandle = serverConnection.db(database);
-
+    // read before connecting, so that a bad path or a broken metadata
+    // file fails before anything is written
     var collections = (
         fs.readdirSync(from)
         .filter(filename => bsonRX.test(filename))
@@ -38,6 +38,13 @@ var doRestoreDatabase = async (bag) => {
             mongoname: filename.replace(bsonRX, ''),
         }))
     );
+    if (restoreMetadata) {
+        collections = withMetadata({ database, from, collections });
+    }
+
+    var isInternalConnection = !con;
+    var serverConnection = await maybeConnectServer({ con, uri });
+    var dbHandle = serverConnection.db(database);
 
     try {
         await verifyCollectionsDontExist({
@@ -47,7 +54,7 @@ var doRestoreDatabase = async (bag) => {
         });
 
         await Promise.all(
-            collections.map(({ filename, mongoname }) => {
+            collections.map(({ filename, mongoname, metadata }) => {
                 var wrappedTransform = undefined;
                 if (transformDocuments) {
                     wrappedTransform = (doc, info = {}) => (
@@ -57,7 +64,7 @@ var doRestoreDatabase = async (bag) => {
                         })
                     );
                 }
-                return restoreCollection({
+                return doRestoreCollection({
                     con: serverConnection,
                     database,
                     collection: mongoname,
@@ -65,47 +72,50 @@ var doRestoreDatabase = async (bag) => {
 
                     clean,
                     onCollectionExists,
-                    transformDocuments: wrappedTransform
+                    filterDocuments,
+                    transformDocuments: wrappedTransform,
+                    metadata,
                 })
             })
         );
     }
     finally {
-        if (!con) {
+        if (isInternalConnection) {
             serverConnection.close()
         }
     }
 }
 
-var checkOptions = (bag) => {
-    var {
-        con,
-        uri,
-        database,
-        from,
-        onCollectionExists,
-    } = bag;
+// attaches the dumped metadata to each collection; views are skipped
+// (their bson file, as written by @cdxoo/mongodb-dump, holds the
+// documents as read through the view, not data of their own) and
+// other types than plain collections (e.g. time-series) are restored
+// without their metadata
+var withMetadata = (bag) => {
+    var { database, from, collections } = bag;
 
-    if (!con && !uri) {
-        throw new Error('neither "con" nor "uri" option was given');
-    }
+    var out = [];
+    for (var it of collections) {
+        var metadata = readMetadata({ from, collection: it.mongoname });
+        var { type = 'collection' } = metadata || {};
 
-    if (con && uri) {
-        throw new Error('you cannot use both "uri" and "con" option');
+        if (type === 'view') {
+            emitWarning(
+                `${database}.${it.mongoname} is a view;`
+                + ` didn't restore`,
+                'METADATA_VIEW_SKIPPED'
+            );
+            continue;
+        }
+        if (type !== 'collection') {
+            emitWarning(
+                `unsupported type "${type}" at ${database}.${it.mongoname};`
+                + ` metadata was skipped`,
+                'METADATA_UNSUPPORTED_TYPE'
+            );
+            metadata = undefined;
+        }
+        out.push({ ...it, metadata });
     }
-
-    if (!database) {
-        throw new Error('missing "database" option');
-    }
-
-    if (!from) {
-        throw new Error('missing "from" option');
-    }
-    
-    if (
-        onCollectionExists
-        && !['throw', 'overwrite'].includes(onCollectionExists)
-    ) {
-        throw new Error('when set "onCollectionExists" should be either "throw" or "overwrite"');
-    }
+    return out;
 }
