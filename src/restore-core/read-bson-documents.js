@@ -1,9 +1,9 @@
 'use strict';
 var BSON = require('bson');
 
-var MIN_DOCUMENT_SIZE = 5; // int32 size + terminating null byte
+var MIN_DOCUMENT_BYTES = 5; // int32 size + terminating null byte
 // largest document the server can hold internally (16 MiB + 16 KiB)
-var MAX_DOCUMENT_SIZE = 16 * 1024 * 1024 + 16 * 1024;
+var MAX_DOCUMENT_BYTES = 16 * 1024 * 1024 + 16 * 1024;
 
 // yields the documents of a stream of concatenated bson documents
 // (the mongodump format); "chunks" is any (async) iterable of buffers,
@@ -12,8 +12,7 @@ async function * readBsonDocuments (chunks, bag = {}) {
     var { source = 'bson input' } = bag;
 
     var requiredBytes = 4; // bytes required before parsing can progress
-    // offset of queue.chunks[0] within the whole input
-    var inputBytePosition = 0;
+    var sourcePosition = 0; // offset of queue.chunks[0] within the source
 
     var queue = Queue();
 
@@ -32,57 +31,52 @@ async function * readBsonDocuments (chunks, bag = {}) {
             continue;
         }
 
-        var buffer = queue.getJoinedBuffer();
-        var parsed = yield* parseDocuments(buffer);
+        // bytes: 100101010101010010001010010
+        // docs:  |doc.....|doc..|partial....
+        var currentInputSlice = queue.getJoinedBuffer();
 
-        var [ status, ...details ] = parsed;
-        if (status === 'invalid-size') {
-            var [ offset, size ] = details;
-            throw new Error(
-                `invalid bson document size ${size}` +
-                ` at byte ${inputBytePosition + offset} of ${source}`
-            );
+        // deserialized documents are consumed by the caller
+        // delegating via 'yield*'
+        var [ status, ...info ] = (
+            yield* deserializeNextDocuments(currentInputSlice)
+        );
+
+        if (status === 'invalid-doc-size') {
+            throwInvalidDocumentSize({ source, sourcePosition, info });
         }
-        else {
-            var [ consumedBytes, nextRequiredBytes ] = details;
-            requiredBytes = nextRequiredBytes;
-            inputBytePosition += consumedBytes;
-            queue.consumeBytes(consumedBytes);
-        }
+
+        var [ consumedBytes, nextRequiredBytes ] = info;
+        requiredBytes = nextRequiredBytes;
+        sourcePosition += consumedBytes;
+        queue.consumeBytes(consumedBytes);
     }
 
     if (queue.bytesize > 0) {
-        throw new Error(
-            `truncated bson document at byte ${inputBytePosition} of ${source}`
-        );
+        throwTruncatedDocument({ source, sourcePosition });
     }
 }
 
 // yields every complete document in "buffer"; when done returns
 // [ status, offset, size ]:
-//   [ 'invalid-size', offset, size ]: the document at "offset" has an
+//   [ 'invalid-doc-size', offset, size ]: the document at "offset" has an
 //       impossible size; documents before it were yielded
 //   [ 'need-more-bytes', consumedBytes, requiredBytes ]: the document
 //       at "consumedBytes" is incomplete and "requiredBytes" long
 //   [ 'need-next-size-field', consumedBytes, 4 ]: every complete document was
 //       yielded; less than 4 bytes (the next size field) are left
-function * parseDocuments (buffer) {
+function * deserializeNextDocuments (buffer) {
     var offset = 0;
     while (buffer.length - offset >= 4) {
         var size = buffer.readInt32LE(offset);
-        if (size < MIN_DOCUMENT_SIZE || size > MAX_DOCUMENT_SIZE) {
-            return [ 'invalid-size', offset, size ];
+        if (size < MIN_DOCUMENT_BYTES || size > MAX_DOCUMENT_BYTES) {
+            return [ 'invalid-doc-size', offset, size ];
         }
         if (buffer.length - offset < size) {
             return [ 'need-more-bytes', offset, size ];
         }
 
-        // NOTE: this is a generator, delegated to with "yield*" from the
-        // async generator readBsonDocuments(), so "yield" hands the
-        // document to the consumer (the for-await loop in
-        // internal-restore-documents.js) and pauses here until the
-        // consumer asks for the next one; nothing more is read while
-        // it is busy (e.g. inserting a batch)
+        // wait here until consumer asks for next doc;
+        // docs are consumed by internalRestoreDocuments (delegation)
         yield BSON.deserialize(buffer.subarray(offset, offset + size));
         offset += size;
     }
@@ -141,5 +135,21 @@ var describe = (value) => (
     : typeof value === 'object' ? (value.constructor || Object).name
     : typeof value
 );
+
+var throwInvalidDocumentSize = (errorBag) => {
+    var { source, sourcePosition, info } = errorBag;
+    var [ offset, size ] = info;
+    throw new Error(
+        `invalid bson document size ${size}` +
+        ` at byte ${sourcePosition + offset} of ${source}`
+    );
+}
+
+var throwTruncatedDocument = (errorBag) => {
+    var { source, sourcePosition } = errorBag;
+    throw new Error(
+        `truncated bson document at byte ${sourcePosition} of ${source}`
+    );
+}
 
 module.exports = readBsonDocuments;

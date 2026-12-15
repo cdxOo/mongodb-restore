@@ -100,6 +100,28 @@ describe('read-bson-documents', () => {
         );
     });
 
+    it('reports the position of a bad size in the whole input', async () => {
+        var bad = Buffer.alloc(8); // size 0
+        await expectRejection(
+            collect(readBsonDocuments([
+                bytes.subarray(0, 10),
+                bytes.subarray(10),
+                bad,
+            ])),
+            new RegExp(`invalid bson document size 0 at byte ${bytes.length} `)
+        );
+    });
+
+    it('reports the position of a truncated document', async () => {
+        await expectRejection(
+            collect(readBsonDocuments([
+                bytes,
+                bytes.subarray(0, 7),
+            ])),
+            new RegExp(`truncated bson document at byte ${bytes.length} `)
+        );
+    });
+
     it('throws on a negative or oversized size', async () => {
         var negative = Buffer.alloc(8);
         negative.writeInt32LE(-1, 0);
